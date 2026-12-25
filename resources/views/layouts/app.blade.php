@@ -4,14 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Presensi Harian')</title>
+    <title>@yield('title', 'Presensi Harian')</title>   
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @stack('styles')
 </head>
 <body>
     @auth
         @php
             $schoolSetting = \App\Models\SchoolSetting::current();
-            $isMasterRoute = request()->routeIs('users.*', 'students.*', 'classrooms.*', 'settings.*', 'gates.*');
+            $isMasterRoute = request()->routeIs('users.*', 'students.*', 'student-photos.*', 'classrooms.*', 'settings.*', 'gates.*');
         @endphp
         <header class="topbar">
             <div class="topbar-inner">
@@ -60,6 +61,9 @@
                                 </a>
                                 <a href="{{ route('students.index') }}" class="nav-dropdown-item {{ request()->routeIs('students.*') ? 'is-active' : '' }}">
                                     Murid
+                                </a>
+                                <a href="{{ route('student-photos.index') }}" class="nav-dropdown-item {{ request()->routeIs('student-photos.*') ? 'is-active' : '' }}">
+                                    Foto Siswa
                                 </a>
                                 <a href="{{ route('classrooms.index') }}" class="nav-dropdown-item {{ request()->routeIs('classrooms.*') ? 'is-active' : '' }}">
                                     Kelas

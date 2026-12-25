@@ -15,6 +15,7 @@ use App\Http\Controllers\StudentManagementController;
 use App\Http\Controllers\StudentPromotionController;
 use App\Http\Controllers\StudentQrCardController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\StudentPhotoController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -60,6 +61,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/kenaikan-kelas/manual/pull', [StudentPromotionController::class, 'pullManual'])->name('promotions.manual.pull');
         Route::delete('/kenaikan-kelas/items/{item}', [StudentPromotionController::class, 'removeDraftItem'])->name('promotions.items.destroy');
         Route::post('/kenaikan-kelas/{batch}/finalize', [StudentPromotionController::class, 'finalize'])->name('promotions.finalize');
+        
+        // route buat foto siswa bisa admin bisa walas
+        Route::get('/foto-siswa', [StudentPhotoController::class, 'index'])->name('student-photos.index');
+        Route::post('/foto-siswa/{student}', [StudentPhotoController::class, 'store'])->name('student-photos.store');
+        Route::delete('/foto-siswa/{student}', [StudentPhotoController::class, 'destroy'])->name('student-photos.destroy');
     });
 
     Route::middleware('role:admin')->group(function () {

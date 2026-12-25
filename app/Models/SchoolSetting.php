@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\SchoolLevel;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class SchoolSetting extends Model
 {
@@ -14,6 +15,7 @@ class SchoolSetting extends Model
         'school_name',
         'level',
         'use_track',
+        'display_show_photo',
     ];
 
     /**
@@ -24,6 +26,7 @@ class SchoolSetting extends Model
         return [
             'level' => SchoolLevel::class,
             'use_track' => 'boolean',
+            'display_show_photo' => 'boolean',
         ];
     }
 
@@ -42,6 +45,7 @@ class SchoolSetting extends Model
             'school_name' => 'Madrasah Ibtidaiyah Negeri',
             'level' => SchoolLevel::MiSd,
             'use_track' => false,
+            'display_show_photo' => true,
         ]);
     }
 }

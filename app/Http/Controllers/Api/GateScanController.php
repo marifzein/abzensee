@@ -187,6 +187,7 @@ class GateScanController extends Controller
                 'nisn' => $student->nisn,
                 'name' => $student->name,
                 'classroom' => $student->classroom?->name ?? '-',
+                'photo_url' => $student->photo_url,
             ],
             'attendance_date' => $attendance->attendance_date->toDateString(),
             'scanned_at' => $attendance->scanned_at?->format('H:i:s') ?? '-',
