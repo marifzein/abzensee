@@ -32,6 +32,9 @@
                         <a href="{{ route('kiosk.index') }}" class="nav-link {{ request()->routeIs('kiosk.*') ? 'is-active' : '' }}">
                             Kios Gerbang
                         </a>
+                        <a href="{{ route('gates.combo.show', ['gate' => 'GB-WATES']) }}" class="nav-link {{ request()->routeIs('gates.combo.*') ? 'is-active' : '' }}">
+                            Gerbang TV
+                        </a>
                     @endcan
 
                     @if(auth()->user()->isAdmin() || auth()->user()->isKepsek() || auth()->user()->isWaliKelas())

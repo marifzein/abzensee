@@ -16,8 +16,27 @@ use App\Http\Controllers\StudentPromotionController;
 use App\Http\Controllers\StudentQrCardController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\StudentPhotoController;
+use App\Http\Controllers\GateComboController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// display combo pake kode
+// Kiosk combo display pakai kode akses per gerbang (tanpa login user)
+Route::match(['get', 'post'], '/kiosk/gerbang/{gate:code}/combo', [GateComboController::class, 'combo'])
+    ->middleware('throttle:20,1')
+    ->name('gates.combo.kiosk');
+
+// Kiosk combo display saat scan
+Route::post('/kiosk/gerbang/{gate:code}/scan', [GateComboController::class, 'scan'])
+    ->middleware('throttle:120,1')
+    ->name('gates.combo.scan');
+    
+// Kiosk combo display saat sync db lokal ke server
+Route::post('/kiosk/gerbang/{gate:code}/scan/sync', [GateComboController::class, 'scanSync'])
+    ->middleware('throttle:30,1')
+    ->name('gates.combo.scan.sync');
+
+
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -48,6 +67,7 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/api/scan', [GateScanController::class, 'scan'])->name('api.scan');
         Route::post('/api/scan/sync', [GateScanController::class, 'sync'])->name('api.scan.sync');
+        Route::get('/gerbang-display/{gate:code}', [GateComboController::class, 'show'])->name('gates.combo.show');
     });
 
     Route::middleware('role:admin,kepsek,wali_kelas')->group(function () {

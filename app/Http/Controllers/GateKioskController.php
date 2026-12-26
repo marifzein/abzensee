@@ -38,4 +38,6 @@ class GateKioskController extends Controller
             'debounceSeconds' => config('attendance.debounce_seconds', 5),
         ]);
     }
+
+    
 }
