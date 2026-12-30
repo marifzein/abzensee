@@ -106,7 +106,7 @@
         @endif
 
         @if($canEdit)
-            <form method="POST" action="{{ route('presensi-kelas.store') }}">
+            <form method="POST" action="{{ route('failover.store') }}">
                 @csrf
                 <input type="hidden" name="classroom_id" value="{{ $selectedClassroom->id }}">
                 <input type="hidden" name="attendance_date" value="{{ $selectedDate }}">
