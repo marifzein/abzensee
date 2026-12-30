@@ -29,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::before(function (User $user, string $ability): ?bool {
+            return $user->isSuperAdmin() ? true : null;
+        });
+
         Gate::policy(Classroom::class, ClassroomPolicy::class);
         Gate::policy(Student::class, StudentPolicy::class);
         Gate::policy(Attendance::class, AttendancePolicy::class);
@@ -41,5 +45,6 @@ class AppServiceProvider extends ServiceProvider
             return $user->isAdmin()
                 || ($user->isWaliKelas() && $classroom->homeroom_teacher_id === $user->id);
         });
+
     }
 }

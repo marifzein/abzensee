@@ -29,16 +29,21 @@ class StudentManagementController extends Controller
             ->get();
 
         $students = Student::query()
+            ->leftJoin('classrooms', 'classrooms.id', '=', 'students.classroom_id')
+            ->select('students.*')
             ->with('classroom')
-            ->when($classroomId > 0, fn ($query) => $query->where('classroom_id', $classroomId))
-            ->when($statusFilter !== '', fn ($query) => $query->where('status', $statusFilter))
+            ->when($classroomId > 0, fn ($query) => $query->where('students.classroom_id', $classroomId))
+            ->when($statusFilter !== '', fn ($query) => $query->where('students.status', $statusFilter))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($subQuery) use ($search) {
-                    $subQuery->where('name', 'like', "%{$search}%")
-                        ->orWhere('nisn', 'like', "%{$search}%");
+                    $subQuery->where('students.name', 'like', "%{$search}%")
+                        ->orWhere('students.nisn', 'like', "%{$search}%");
                 });
             })
-            ->orderBy('name')
+            ->orderByRaw('classrooms.grade_level IS NULL')
+            ->orderBy('classrooms.grade_level')
+            ->orderBy('classrooms.name')
+            ->orderBy('students.name')
             ->paginate(25)
             ->withQueryString();
 

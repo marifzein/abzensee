@@ -56,12 +56,12 @@ Route::middleware('auth')->group(function () {
         };
     })->name('home');
 
-    Route::middleware('role:admin,kepsek')->group(function () {
+    Route::middleware('role:superadmin,admin,kepsek')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
         Route::get('/dashboard/export', [DashboardController::class, 'export'])->name('dashboard.export');
     });
 
-    Route::middleware('role:admin,operator_gerbang')->group(function () {
+    Route::middleware('role:superadmin,admin,operator_gerbang')->group(function () {
         Route::get('/kios', [GateKioskController::class, 'index'])->name('kiosk.index');
         Route::get('/display/{gate:code}', [GateDisplayController::class, 'show'])->name('display.show');
 
@@ -70,16 +70,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/gerbang-display/{gate:code}', [GateComboController::class, 'show'])->name('gates.combo.show');
     });
 
-    Route::middleware('role:admin,kepsek,wali_kelas')->group(function () {
+    Route::middleware('role:superadmin,admin,kepsek,wali_kelas')->group(function () {
         Route::get('/failover', [FailoverAttendanceController::class, 'index'])->name('failover.index');
         Route::post('/failover', [FailoverAttendanceController::class, 'store'])->name('failover.store');
         Route::delete('/failover/{attendance}', [FailoverAttendanceController::class, 'destroy'])->name('failover.destroy');
     });
 
-    Route::middleware('role:admin,wali_kelas')->group(function () {
+    Route::middleware('role:superadmin,admin,wali_kelas')->group(function () {
         Route::get('/kenaikan-kelas', [StudentPromotionController::class, 'index'])->name('promotions.index');
         Route::post('/kenaikan-kelas/manual/pull', [StudentPromotionController::class, 'pullManual'])->name('promotions.manual.pull');
-        Route::delete('/kenaikan-kelas/items/{item}', [StudentPromotionController::class, 'removeDraftItem'])->name('promotions.items.destroy');
+        Route::delete('/kenaikan-kelas/items/{item}', [StudentPromotionController::class, 'removeDraftItem'])->name('promotions.items.destroy');//hapus draft
+        Route::delete('/kenaikan-kelas/{batch}', [StudentPromotionController::class, 'destroy'])->name('promotions.destroy');//hapus siswa dari draft kenaikan kelas 
         Route::post('/kenaikan-kelas/{batch}/finalize', [StudentPromotionController::class, 'finalize'])->name('promotions.finalize');
         
         // route buat foto siswa bisa admin bisa walas
@@ -88,7 +89,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/foto-siswa/{student}', [StudentPhotoController::class, 'destroy'])->name('student-photos.destroy');
     });
 
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware('role:superadmin,admin')->group(function () {
         Route::post('/kenaikan-kelas/auto', [StudentPromotionController::class, 'storeAutoGrade'])->name('promotions.auto.store');
         Route::post('/kenaikan-kelas/random', [StudentPromotionController::class, 'storeRandomCohort'])->name('promotions.random.store');
         Route::post('/kenaikan-kelas/{batch}/rollback', [StudentPromotionController::class, 'rollback'])->name('promotions.rollback');

@@ -6,8 +6,9 @@
     --subtle: #64748b;
     --border: #e2e8f0;
     --border-strong: #cbd5e1;
-    --accent: #0f5c4e;
-    --accent-hover: #0b473c;
+    --accent: #0c98f0;
+    --accent-soft: #e0f2fe;
+    --accent-hover: #0369a1;
     --emerald: #047857;
     --amber: #b45309;
     --rose: #be123c;
@@ -252,6 +253,8 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="date"],
+input[type="time"],
+input[type="number"],
 select {
     font-family: inherit;
     font-size: 0.875rem;
@@ -261,6 +264,18 @@ select {
     padding: 0.5rem 0.65rem;
     border-radius: 10px;
     outline: none;
+}
+
+input[type="time"] {
+    align-self: flex-start;
+    width: 170px;
+    max-width: 100%;
+}
+
+input[type="number"] {
+    align-self: flex-start;
+    width: 120px;
+    max-width: 100%;
 }
 
 input[type="checkbox"],
@@ -635,7 +650,7 @@ select:focus {
 
 .print-card {
     border: 1px solid #0f172a;
-    border-left: 4px solid #0f5c4e;
+    border-left: 4px solid var(--accent);
     padding: 4.5mm 5mm;
     display: flex;
     align-items: center;
@@ -723,5 +738,112 @@ select:focus {
 .nav-dropdown-item.is-active {
     color: var(--accent);
     font-weight: 700;
-    background: #f8faf9;
+    background: var(--accent-soft);
+}
+
+/* Pagination */
+.sp-pagination {
+    margin-top: 1.5rem;
+    overflow-x: auto;
+}
+
+.sp-pagination nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.sp-pagination nav > div:first-child {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.sp-pagination nav > div:first-child > span,
+.sp-pagination nav > div:first-child > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.25rem;
+    padding: 0 0.85rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.sp-pagination nav > div:first-child > span {
+    background: var(--paper);
+    color: var(--subtle);
+}
+
+.sp-pagination nav > div:first-child > a {
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.sp-pagination nav > div:first-child > a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.sp-pagination nav > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.sp-pagination p {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--muted);
+}
+
+.sp-pagination svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+}
+
+.sp-pagination a,
+.sp-pagination span[aria-current="page"] > span,
+.sp-pagination span[aria-disabled="true"] > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding: 0 0.65rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.sp-pagination a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.sp-pagination span[aria-current="page"] > span {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.sp-pagination span[aria-disabled="true"] > span {
+    color: var(--subtle);
+    background: var(--paper);
+}
+
+@media (min-width: 640px) {
+    .sp-pagination nav > div:first-child {
+        display: none;
+    }
 }

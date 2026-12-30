@@ -20,9 +20,9 @@ class GateComboController extends Controller
 
         $recentScans = collect();
 
-        // Sesuaikan nama relasi/model log presensi dengan struktur project-mu
+       
         if (method_exists($gate, 'attendances')) {
-            $recentScans = $gate->attendances()
+            $recentScans = $gate->attendances() 
                 ->with('student')
                 ->whereDate('scanned_at', today())
                 ->latest('scanned_at')

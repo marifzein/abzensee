@@ -9,8 +9,10 @@ use App\Models\PromotionBatch;
 use App\Models\PromotionItem;
 use App\Models\SchoolSetting;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -18,10 +20,16 @@ use Illuminate\View\View;
 
 class StudentPromotionController extends Controller
 {
-    public function index(Request $request): View
+    private function isManager(?User $user): bool
+    {
+        return (bool) ($user?->isSuperAdmin() || $user?->isAdmin());
+    }
+
+    public function index(Request $request): View|Response
     {
         $user = $request->user();
-        $isAdmin = $user->isAdmin();
+        $isAdmin = $this->isManager($user);
+        $isSuperAdmin = (bool) $user?->isSuperAdmin();
         $setting = SchoolSetting::current();
         $grades = $setting->level->grades();
 
@@ -39,6 +47,30 @@ class StudentPromotionController extends Controller
         $allowedTargetClassrooms = $isAdmin
             ? $allActiveClassrooms
             : $user->classrooms()->where('is_active', true)->orderBy('grade_level')->orderBy('name')->get();
+
+        // AJAX paging fragmen item per batch untuk modal
+        $itemsOnlyBatchId = $request->integer('batch_id');
+        if ($request->boolean('items_only') && $itemsOnlyBatchId > 0) {
+            $batch = PromotionBatch::query()
+                ->with('targetClassroom')
+                ->when(! $isAdmin, function ($q) use ($allowedTargetClassrooms) {
+                    $q->where('mode', 'manual_pull')
+                        ->whereIn('target_classroom_id', $allowedTargetClassrooms->pluck('id'));
+                })
+                ->findOrFail($itemsOnlyBatchId);
+
+            $items = PromotionItem::query()
+                ->with(['student', 'fromClassroom', 'toClassroom'])
+                ->where('promotion_batch_id', $batch->id)
+                ->orderBy('id')
+                ->paginate(25, ['*'], 'items_page')
+                ->withQueryString();
+
+            return response()->view('promotions._batch_items_modal', [
+                'batch' => $batch,
+                'items' => $items,
+            ]);
+        }
 
         $tracks = $allActiveClassrooms
             ->pluck('track')
@@ -85,26 +117,30 @@ class StudentPromotionController extends Controller
                     });
                 })
                 ->orderBy('name')
-                ->limit(60)
-                ->get();
+                ->paginate(15, ['*'], 'manual_page')
+                ->withQueryString();
         }
 
-        // Batches list (admin sees all, wali_kelas sees drafts/finalized for their classrooms)
+        // Batches list (tanpa eager load items agar ringan)
         $batches = PromotionBatch::query()
-            ->with(['targetClassroom', 'creator', 'finalizer', 'items.student', 'items.fromClassroom', 'items.toClassroom'])
+            ->with(['targetClassroom', 'creator', 'finalizer'])
+            ->withCount('items')
             ->when(! $isAdmin, function ($q) use ($allowedTargetClassrooms) {
                 $q->where('mode', 'manual_pull')
                     ->whereIn('target_classroom_id', $allowedTargetClassrooms->pluck('id'));
             })
             ->latest('id')
-            ->limit(15)
+            ->limit(5)
             ->get();
 
         // Check if finalized batches have new attendance records after finalized_at
         $postFinalizeAttendanceCounts = [];
         foreach ($batches as $batch) {
             if ($batch->status === 'finalized' && $batch->finalized_at) {
-                $studentIds = $batch->items->pluck('student_id');
+                $studentIds = PromotionItem::query()
+                    ->where('promotion_batch_id', $batch->id)
+                    ->pluck('student_id');
+
                 $postFinalizeAttendanceCounts[$batch->id] = $studentIds->isEmpty()
                     ? 0
                     : Attendance::query()
@@ -116,6 +152,7 @@ class StudentPromotionController extends Controller
 
         return view('promotions.index', [
             'isAdmin' => $isAdmin,
+            'isSuperAdmin' => $isSuperAdmin,
             'setting' => $setting,
             'grades' => $grades,
             'mode' => $mode,
@@ -136,11 +173,11 @@ class StudentPromotionController extends Controller
 
     public function storeAutoGrade(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($this->isManager($request->user()), 403);
 
         $setting = SchoolSetting::current();
         $grades = $setting->level->grades();
-        rsort($grades); // Tertinggi ke terendah
+        rsort($grades);
         $maxGrade = max($grades);
 
         $classroomsByGrade = Classroom::query()
@@ -191,7 +228,7 @@ class StudentPromotionController extends Controller
                 $targetClass = $this->matchNextGradeClassroom($sourceClass, $targetClassrooms, $grade);
                 if (! $targetClass) {
                     return back()->withErrors([
-                        'auto_grade' => "Kelas tujuan tingkat ".($grade + 1)." untuk Kelas {$sourceClass->name} tidak ditemukan.",
+                        'auto_grade' => 'Kelas tujuan tingkat '.($grade + 1)." untuk Kelas {$sourceClass->name} tidak ditemukan.",
                     ]);
                 }
 
@@ -220,11 +257,17 @@ class StudentPromotionController extends Controller
                 'notes' => 'Naik tingkat otomatis seluruh jenjang',
             ]);
 
-            foreach ($plan as $item) {
-                PromotionItem::create([
-                    'promotion_batch_id' => $batch->id,
-                    ...$item,
-                ]);
+            foreach (array_chunk($plan, 500) as $chunk) {
+                $rows = array_map(
+                    static fn (array $item) => [
+                        'promotion_batch_id' => $batch->id,
+                        ...$item,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ],
+                    $chunk
+                );
+                PromotionItem::insert($rows);
             }
 
             return $batch;
@@ -232,12 +275,12 @@ class StudentPromotionController extends Controller
 
         return redirect()
             ->route('promotions.index', ['mode' => 'auto_grade'])
-            ->with('status', "Draft kenaikan otomatis (#{$batch->id}) dibuat dengan ".count($plan)." siswa. Periksa lalu klik Finalisasi.");
+            ->with('status', "Draft kenaikan otomatis (#{$batch->id}) dibuat dengan ".count($plan).' siswa. Periksa lalu klik Finalisasi.');
     }
 
     public function storeRandomCohort(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($this->isManager($request->user()), 403);
 
         $validated = $request->validate([
             'source_grade' => ['required', 'integer', 'between:1,12'],
@@ -290,11 +333,17 @@ class StudentPromotionController extends Controller
                 'notes' => 'Acak per angkatan tingkat '.$validated['source_grade'],
             ]);
 
-            foreach ($items as $item) {
-                PromotionItem::create([
-                    'promotion_batch_id' => $batch->id,
-                    ...$item,
-                ]);
+            foreach (array_chunk($items, 500) as $chunk) {
+                $rows = array_map(
+                    static fn (array $item) => [
+                        'promotion_batch_id' => $batch->id,
+                        ...$item,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ],
+                    $chunk
+                );
+                PromotionItem::insert($rows);
             }
 
             return $batch;
@@ -302,7 +351,7 @@ class StudentPromotionController extends Controller
 
         return redirect()
             ->route('promotions.index', ['mode' => 'random_cohort', 'source_grade' => $validated['source_grade']])
-            ->with('status', "Draft acak angkatan (#{$batch->id}) berhasil disimpan (".count($items)." siswa).");
+            ->with('status', "Draft acak angkatan (#{$batch->id}) berhasil disimpan (".count($items).' siswa).');
     }
 
     public function pullManual(Request $request): RedirectResponse
@@ -316,7 +365,7 @@ class StudentPromotionController extends Controller
 
         $targetClassroom = Classroom::where('is_active', true)->findOrFail($validated['target_classroom_id']);
 
-        if (! $user->isAdmin()) {
+        if (! $this->isManager($user)) {
             abort_unless(
                 $user->isWaliKelas() && $targetClassroom->homeroom_teacher_id === $user->id,
                 403
@@ -353,24 +402,30 @@ class StudentPromotionController extends Controller
                 ]);
             }
 
-            $count = 0;
+            $rows = [];
+            $now = now();
             foreach ($students as $student) {
                 if ($lockedStudentIds->has($student->id)) {
                     continue;
                 }
 
-                PromotionItem::create([
+                $rows[] = [
                     'promotion_batch_id' => $batch->id,
                     'student_id' => $student->id,
                     'from_classroom_id' => $student->classroom_id,
                     'to_classroom_id' => $targetClassroom->id,
                     'from_status' => $student->status->value,
                     'to_status' => StudentStatus::Active->value,
-                ]);
-                $count++;
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
 
-            return $count;
+            foreach (array_chunk($rows, 500) as $chunk) {
+                PromotionItem::insert($chunk);
+            }
+
+            return count($rows);
         });
 
         return redirect()
@@ -384,7 +439,7 @@ class StudentPromotionController extends Controller
         abort_unless($batch->status === 'draft', 422, 'Batch sudah dikunci.');
 
         $user = $request->user();
-        if (! $user->isAdmin()) {
+        if (! $this->isManager($user)) {
             abort_unless(
                 $user->isWaliKelas()
                 && $batch->mode === 'manual_pull'
@@ -405,7 +460,7 @@ class StudentPromotionController extends Controller
         abort_unless($batch->status === 'draft', 422, 'Batch ini tidak berstatus draft.');
 
         $user = $request->user();
-        if (! $user->isAdmin()) {
+        if (! $this->isManager($user)) {
             $batch->loadMissing('targetClassroom');
             abort_unless(
                 $user->isWaliKelas()
@@ -415,20 +470,25 @@ class StudentPromotionController extends Controller
             );
         }
 
-        $batch->load('items');
-        if ($batch->items->isEmpty()) {
+        $hasItems = PromotionItem::query()->where('promotion_batch_id', $batch->id)->exists();
+        if (! $hasItems) {
             return back()->withErrors(['batch' => 'Batch draft kosong dan tidak dapat difinalisasi.']);
         }
 
         DB::transaction(function () use ($batch, $user) {
-            foreach ($batch->items as $item) {
-                $toStatus = StudentStatus::from($item->to_status);
-                Student::whereKey($item->student_id)->update([
-                    'classroom_id' => $item->to_classroom_id ?? $item->from_classroom_id,
-                    'status' => $toStatus->value,
-                    'is_active' => $toStatus === StudentStatus::Active,
-                ]);
-            }
+            PromotionItem::query()
+                ->where('promotion_batch_id', $batch->id)
+                ->orderBy('id')
+                ->chunkById(200, function ($items) {
+                    foreach ($items as $item) {
+                        $toStatus = StudentStatus::from($item->to_status);
+                        Student::whereKey($item->student_id)->update([
+                            'classroom_id' => $item->to_classroom_id ?? $item->from_classroom_id,
+                            'status' => $toStatus->value,
+                            'is_active' => $toStatus === StudentStatus::Active,
+                        ]);
+                    }
+                });
 
             $batch->update([
                 'status' => 'finalized',
@@ -444,14 +504,15 @@ class StudentPromotionController extends Controller
 
     public function rollback(Request $request, PromotionBatch $batch): RedirectResponse
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($request->user()?->isSuperAdmin(), 403);
         abort_unless($batch->status === 'finalized', 422, 'Hanya batch berstatus finalized yang dapat di-rollback.');
-
-        $batch->load('items');
 
         $postCount = 0;
         if ($batch->finalized_at) {
-            $studentIds = $batch->items->pluck('student_id');
+            $studentIds = PromotionItem::query()
+                ->where('promotion_batch_id', $batch->id)
+                ->pluck('student_id');
+
             $postCount = $studentIds->isEmpty()
                 ? 0
                 : Attendance::query()
@@ -461,14 +522,19 @@ class StudentPromotionController extends Controller
         }
 
         DB::transaction(function () use ($batch, $request) {
-            foreach ($batch->items as $item) {
-                $fromStatus = StudentStatus::from($item->from_status);
-                Student::whereKey($item->student_id)->update([
-                    'classroom_id' => $item->from_classroom_id,
-                    'status' => $fromStatus->value,
-                    'is_active' => $fromStatus === StudentStatus::Active,
-                ]);
-            }
+            PromotionItem::query()
+                ->where('promotion_batch_id', $batch->id)
+                ->orderBy('id')
+                ->chunkById(200, function ($items) {
+                    foreach ($items as $item) {
+                        $fromStatus = StudentStatus::from($item->from_status);
+                        Student::whereKey($item->student_id)->update([
+                            'classroom_id' => $item->from_classroom_id,
+                            'status' => $fromStatus->value,
+                            'is_active' => $fromStatus === StudentStatus::Active,
+                        ]);
+                    }
+                });
 
             $batch->update([
                 'status' => 'rolled_back',
@@ -484,6 +550,31 @@ class StudentPromotionController extends Controller
         return redirect()
             ->back()
             ->with('status', "Batch #{$batch->id} berhasil di-rollback ke kelas & status asal.{$warningNote}");
+    }
+
+    public function destroy(Request $request, PromotionBatch $batch): RedirectResponse
+    {
+        abort_unless($batch->status === 'draft', 422, 'Hanya batch berstatus draft yang dapat dihapus.');
+
+        $user = $request->user();
+        if (! $this->isManager($user)) {
+            $batch->loadMissing('targetClassroom');
+            abort_unless(
+                $user->isWaliKelas()
+                && $batch->mode === 'manual_pull'
+                && $batch->targetClassroom?->homeroom_teacher_id === $user->id,
+                403
+            );
+        }
+
+        DB::transaction(function () use ($batch) {
+            PromotionItem::query()->where('promotion_batch_id', $batch->id)->delete();
+            $batch->delete();
+        });
+
+        return redirect()
+            ->back()
+            ->with('status', "Draft Batch #{$batch->id} berhasil dihapus.");
     }
 
     /**

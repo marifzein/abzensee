@@ -4,6 +4,12 @@
 
 @push('styles')
 <style>
+    /* .sp-pagination svg {
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+    } */
+
     .sp-wrap {
         max-width: 1280px;
         margin: 0 auto;
@@ -248,10 +254,10 @@
         margin-top: auto;
     }
 
-    .sp-pagination {
+    /* .sp-pagination {
         margin-top: 1.5rem;
         overflow-x: auto;
-    }
+    } */
 
     @media (max-width: 1024px) {
         .sp-grid {
@@ -419,20 +425,30 @@
                             Belum ada file baru dipilih.
                         </div>
 
-                        <button type="submit" class="sp-btn sp-btn--teal">
-                            Simpan Foto
-                        </button>
+                        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+                            <button type="submit" class="btn btn-primary">
+                                Simpan Foto
+                            </button>
+
+                            @if ($student->photo_path)
+                                <button type="submit"
+                                        form="delete-photo-{{ $student->id }}"
+                                        class="btn btn-danger-outline"
+                                        style="padding:0.525rem 0.875rem; font-size:0.875rem;"
+                                        onclick="return confirm('Hapus foto {{ $student->name }}?');">
+                                    Hapus Foto
+                                </button>
+                            @endif
+                        </div>
                     </form>
 
                     @if ($student->photo_path)
-                        <form method="POST"
+                        <form id="delete-photo-{{ $student->id }}"
+                              method="POST"
                               action="{{ route('student-photos.destroy', $student) }}"
-                              onsubmit="return confirm('Hapus foto {{ $student->name }}?');">
+                              style="display:none;">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="sp-btn sp-btn--danger">
-                                Hapus Foto
-                            </button>
                         </form>
                     @endif
                 </article>

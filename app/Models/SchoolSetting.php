@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\SchoolLevel;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class SchoolSetting extends Model
 {
@@ -16,6 +15,8 @@ class SchoolSetting extends Model
         'level',
         'use_track',
         'display_show_photo',
+        'check_in_cutoff',
+        'late_grace_minutes',
     ];
 
     /**
@@ -27,6 +28,7 @@ class SchoolSetting extends Model
             'level' => SchoolLevel::class,
             'use_track' => 'boolean',
             'display_show_photo' => 'boolean',
+            'late_grace_minutes' => 'integer',
         ];
     }
 
@@ -46,6 +48,8 @@ class SchoolSetting extends Model
             'level' => SchoolLevel::MiSd,
             'use_track' => false,
             'display_show_photo' => true,
+            'check_in_cutoff' => '06:45:00',
+            'late_grace_minutes' => 0,
         ]);
     }
 }

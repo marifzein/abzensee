@@ -104,7 +104,8 @@
             font-weight: 600;
             cursor: pointer;
         }
-        .btn-primary { background: #14532d; color: #fff; border-color: #14532d; }
+        /* .btn-primary { background: #14532d; color: #fff; border-color: #14532d; } */
+        .btn-primary { background: #0369a1;; color: #fff; border-color: #0369a1;; }
         .drawer {
             position: fixed;
             top: 3.5rem;
@@ -122,6 +123,16 @@
         }
         .drawer.is-open { display: block; }
         :fullscreen .hide-in-fs { display: none !important; }
+
+        body.kiosk-lock {
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        body.kiosk-lock input,
+        body.kiosk-lock textarea {
+            -webkit-user-select: text;
+            user-select: text;
+        }
     </style>
 </head>
 <body>
@@ -501,6 +512,36 @@
                     keepFocus();
                 }
             });
+
+            //tambahan biar anam
+            document.body.classList.add('kiosk-lock');
+
+            document.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+            }, { capture: true });
+
+            ['dragstart', 'selectstart'].forEach((evt) => {
+                document.addEventListener(evt, (e) => {
+                    if (e.target === input) return;
+                    e.preventDefault();
+                }, { capture: true });
+            });
+
+            document.addEventListener('keydown', (e) => {
+                const key = (e.key || '').toLowerCase();
+                const ctrlOrMeta = e.ctrlKey || e.metaKey;
+
+                const blocked =
+                    e.key === 'F12' ||
+                    (ctrlOrMeta && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key)) ||
+                    (ctrlOrMeta && ['u', 's', 'p', 'g', 'h', 'a'].includes(key));
+
+                if (blocked) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }, { capture: true });
+
         })();
     </script>
 </body>

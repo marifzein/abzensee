@@ -120,7 +120,7 @@
                     <th>NISN, Nama &amp; Kelas</th>
                     <th>Status</th>
                     <th>Token QR</th>
-                    <th style="width:220px;">Aksi</th>
+                    <th style="width:265px;">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -158,6 +158,27 @@
                         </td>
                         <td>
                             <div style="display:flex;gap:0.4rem;align-items:center;">
+                                @php
+                                    $studentPayload = json_encode([
+                                        'id' => $student->id,
+                                        'nisn' => $student->nisn,
+                                        'name' => $student->name,
+                                        'classroom' => $student->classroom?->name ? 'Kelas ' . $student->classroom->name : '-',
+                                        'status' => $student->status->label(),
+                                        'qr_token' => $student->qr_token,
+                                        'photo_url' => $student->photo_url ?? null,
+                                        'photo_route' => route('student-photos.index', ['q' => $student->nisn]),
+                                        'qr_route' => route('qr-cards.print', ['student_id' => $student->id, 'per_page' => 8]),
+                                    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+                                @endphp
+
+                                <button type="button"
+                                        class="btn btn-secondary js-view-student"
+                                        style="padding:0.3rem 0.6rem;font-size:0.75rem;"
+                                        data-student="{{ $studentPayload }}">
+                                    View
+                                </button>
+                                
                                 <button type="submit" form="edit-student-{{ $student->id }}" class="btn btn-secondary" style="padding:0.3rem 0.6rem;font-size:0.75rem;">
                                     Simpan
                                 </button>
@@ -200,4 +221,89 @@
             </div>
         </div>
     @endif
+
+    {{-- modal pup up detail siswa --}}
+    <div id="student-detail-modal"
+     style="display:none;position:fixed;inset:0;z-index:999;background:rgba(15,23,42,0.55);align-items:center;justify-content:center;padding:1rem;">
+        <div class="panel" style="width:100%;max-width:520px;margin:0;position:relative;">
+            <div class="panel-header">
+                <h2 class="panel-title">Detail Siswa</h2>
+                <button type="button" id="close-student-modal" class="btn btn-secondary" style="padding:0.25rem 0.55rem;font-size:0.75rem;">
+                    Tutup
+                </button>
+            </div>
+
+            <div style="display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap;">
+                <div style="width:120px;height:150px;border-radius:8px;overflow:hidden;border:1px solid var(--border,#cbd5e1);background:#f1f5f9;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <img id="modal-student-photo" src="" alt="Foto siswa" style="width:100%;height:100%;object-fit:cover;display:none;">
+                    <span id="modal-student-initials" style="font-size:1.75rem;font-weight:700;color:#475569;"></span>
+                </div>
+
+                <div style="flex:1;min-width:220px;display:grid;gap:0.45rem;font-size:0.875rem;">
+                    <div><strong>Nama:</strong> <span id="modal-student-name"></span></div>
+                    <div><strong>NISN:</strong> <span id="modal-student-nisn" class="mono"></span></div>
+                    <div><strong>Kelas:</strong> <span id="modal-student-class"></span></div>
+                    <div><strong>Status:</strong> <span id="modal-student-status"></span></div>
+                    <div>
+                        <strong>Token QR:</strong>
+                        <div id="modal-student-token" class="mono" style="font-size:0.75rem;word-break:break-all;color:var(--subtle);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1.25rem;flex-wrap:wrap;">
+                <a id="modal-photo-link" href="#" class="btn btn-secondary" style="font-size:0.8125rem;">Kelola Foto</a>
+                <a id="modal-qr-link" href="#" target="_blank" rel="noopener" class="btn btn-primary" style="font-size:0.8125rem;">Cetak QR</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        const modal = document.getElementById('student-detail-modal');
+        const closeBtn = document.getElementById('close-student-modal');
+        const photoEl = document.getElementById('modal-student-photo');
+        const initialsEl = document.getElementById('modal-student-initials');
+
+        const closeModal = () => {
+            modal.style.display = 'none';
+        };
+
+        document.querySelectorAll('.js-view-student').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const data = JSON.parse(btn.dataset.student || '{}');
+
+                document.getElementById('modal-student-name').textContent = data.name || '-';
+                document.getElementById('modal-student-nisn').textContent = data.nisn || '-';
+                document.getElementById('modal-student-class').textContent = data.classroom || '-';
+                document.getElementById('modal-student-status').textContent = data.status || '-';
+                document.getElementById('modal-student-token').textContent = data.qr_token || '-';
+                document.getElementById('modal-photo-link').href = data.photo_route || '#';
+                document.getElementById('modal-qr-link').href = data.qr_route || '#';
+
+                if (data.photo_url) {
+                    photoEl.src = data.photo_url;
+                    photoEl.style.display = 'block';
+                    initialsEl.style.display = 'none';
+                } else {
+                    photoEl.removeAttribute('src');
+                    photoEl.style.display = 'none';
+                    initialsEl.textContent = (data.name || '?').trim().slice(0, 2).toUpperCase();
+                    initialsEl.style.display = 'block';
+                }
+
+                modal.style.display = 'flex';
+            });
+        });
+
+        closeBtn?.addEventListener('click', closeModal);
+        modal?.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.style.display === 'flex') closeModal();
+        });
+    })();
+    </script>
+
 @endsection

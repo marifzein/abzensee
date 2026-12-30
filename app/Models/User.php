@@ -66,6 +66,11 @@ class User extends Authenticatable
         return $this->hasMany(Attendance::class, 'recorded_by');
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === UserRole::SuperAdmin;
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

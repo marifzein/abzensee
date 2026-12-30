@@ -41,6 +41,30 @@
                 Aktifkan kolom Jurusan / Peminatan pada Kelas (misal: MIPA, IPS, Bahasa)
             </label>
 
+            {{-- setting jammasuk --}}
+            <div class="field" style="width:fit-content;">
+                <label for="check_in_cutoff">Batas Jam Masuk (WIB)</label>
+                <input
+                    id="check_in_cutoff"
+                    name="check_in_cutoff"
+                    type="time"
+                    value="{{ old('check_in_cutoff', \Illuminate\Support\Str::substr((string) ($setting->check_in_cutoff ?? '06:45:00'), 0, 5)) }}"
+                    required
+                >
+            </div>
+
+            <div class="field" style="width:fit-content;">
+                <label for="late_grace_minutes">Toleransi Keterlambatan (Menit)</label>
+                <input
+                    id="late_grace_minutes"
+                    name="late_grace_minutes"
+                    type="number"
+                    min="0"
+                    max="180"
+                    value="{{ old('late_grace_minutes', $setting->late_grace_minutes ?? 0) }}"
+                >
+            </div>
+
             <div>
                 <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
             </div>
