@@ -14,7 +14,14 @@
     @auth
         @php
             $schoolSetting = \App\Models\SchoolSetting::current();
-            $isMasterRoute = request()->routeIs('users.*', 'students.*', 'student-photos.*', 'classrooms.*', 'settings.*', 'gates.*');
+            $isMasterRoute = request()->routeIs(
+                'users.*', 
+                'students.*', 
+                'student-photos.*', 
+                'classrooms.*', 
+                'settings.*', 
+                'gates.*');
+            $isRecapRoute = request()->routeIs('recaps.*');
         @endphp
         <header class="topbar">
             <div class="topbar-inner">
@@ -73,15 +80,34 @@
                                 <a href="{{ route('classrooms.index') }}" class="nav-dropdown-item {{ request()->routeIs('classrooms.*') ? 'is-active' : '' }}">
                                     Kelas
                                 </a>
-                                <a href="{{ route('settings.level.edit') }}" class="nav-dropdown-item {{ request()->routeIs('settings.*') ? 'is-active' : '' }}">
-                                    Setting & Jenjang
+                                
+                                <a href="{{ route('academic-periods.index') }}" class="nav-dropdown-item {{ request()->routeIs('academic-periods.*') ? 'is-active' : '' }}">
+                                    Tahun Ajaran &amp; Semester
                                 </a>
+                                <a href="{{ route('settings.level.edit') }}" class="nav-dropdown-item {{ request()->routeIs('settings.*') ? 'is-active' : '' }}">
+                                    Setting &amp; Jenjang
+                                </a>
+
                                 <a href="{{ route('gates.index') }}" class="nav-dropdown-item {{ request()->routeIs('gates.*') ? 'is-active' : '' }}">
                                     Gerbang
                                 </a>
                             </div>
                         </details>
                     @endcan
+
+                    @if(auth()->user()->isSuperAdmin() || auth()->user()->isAdmin() || auth()->user()->isKepsek() || auth()->user()->isWaliKelas())
+                        <details class="nav-dropdown" id="recap-nav-dropdown">
+                            <summary class="nav-link {{ $isRecapRoute ? 'is-active' : '' }}">
+                                Rekap &#9662;
+                            </summary>
+                            <div class="nav-dropdown-menu nav-dropdown-menu--single nav-dropdown-menu--right">
+                                <a href="{{ route('recaps.semester') }}" class="nav-dropdown-item {{ request()->routeIs('recaps.semester') ? 'is-active' : '' }}">
+                                    Rekap presensi Semester
+                                </a>
+                            </div>
+                        </details>
+                    @endif
+
                 </nav>
 
                 <div class="user-meta">
@@ -115,10 +141,12 @@
         @auth
             <script>
                 document.addEventListener('click', (event) => {
-                    const dropdown = document.getElementById('master-nav-dropdown');
-                    if (dropdown && dropdown.open && !dropdown.contains(event.target)) {
-                        dropdown.open = false;
-                    }
+                    ['master-nav-dropdown', 'recap-nav-dropdown'].forEach((id) => {
+                        const dropdown = document.getElementById(id);
+                        if (dropdown && dropdown.open && !dropdown.contains(event.target)) {
+                            dropdown.open = false;
+                        }
+                    });
                 });
             </script>
         @endauth

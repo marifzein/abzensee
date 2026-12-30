@@ -35,6 +35,7 @@ body {
     font-size: 15px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
 }
 
 .tabular-nums {
@@ -691,6 +692,7 @@ select:focus {
 }
 
 /* Master Navigation Dropdown (Zero-CDN) */
+/* Master Navigation Dropdown (Zero-CDN Popover) */
 .nav-dropdown {
     position: relative;
 }
@@ -707,28 +709,51 @@ select:focus {
 
 .nav-dropdown-menu {
     position: absolute;
-    top: calc(100% + 0.5rem);
+    top: calc(100% + 0.65rem);
     left: 0;
-    min-width: 170px;
+    min-width: 440px;
+    padding: 0.65rem;
     background: var(--surface);
     border: 1px solid var(--border-strong);
-    z-index: 50;
-    display: flex;
-    flex-direction: column;
+    border-radius: 12px;
+    box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.22);
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(195px, 1fr));
+    gap: 0.25rem 0.5rem;
+}
+
+/* Panah kecil (caret) di atas bubble */
+.nav-dropdown-menu::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 20px;
+    width: 10px;
+    height: 10px;
+    background: var(--surface);
+    border-left: 1px solid var(--border-strong);
+    border-top: 1px solid var(--border-strong);
+    transform: rotate(45deg);
+}
+
+/* Variant untuk menu sedikit item (misal: Rekap) */
+.nav-dropdown-menu--single {
+    min-width: 240px;
+    grid-template-columns: 1fr;
 }
 
 .nav-dropdown-item {
-    display: block;
-    padding: 0.55rem 0.875rem;
+    display: flex;
+    align-items: center;
+    padding: 0.55rem 0.8rem;
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--ink);
     text-decoration: none;
-    border-bottom: 1px solid var(--border);
-}
-
-.nav-dropdown-item:last-child {
+    border-radius: 8px;
     border-bottom: none;
+    white-space: nowrap;
 }
 
 .nav-dropdown-item:hover {
@@ -739,6 +764,16 @@ select:focus {
     color: var(--accent);
     font-weight: 700;
     background: var(--accent-soft);
+}
+
+.nav-dropdown-menu--right {
+    left: auto;
+    right: 0;
+}
+
+.nav-dropdown-menu--right::before {
+    left: auto;
+    right: 20px;
 }
 
 /* Pagination */
@@ -844,6 +879,22 @@ select:focus {
 
 @media (min-width: 640px) {
     .sp-pagination nav > div:first-child {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .nav-dropdown-menu,
+    .nav-dropdown-menu--single {
+        position: static;
+        min-width: 0;
+        width: 100%;
+        grid-template-columns: 1fr;
+        margin-top: 0.5rem;
+        box-shadow: none;
+    }
+
+    .nav-dropdown-menu::before {
         display: none;
     }
 }

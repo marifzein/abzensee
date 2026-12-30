@@ -6,7 +6,9 @@ use App\Enums\AttendanceSource;
 use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
 use App\Models\Classroom;
+use App\Models\SchoolSemester;
 use App\Models\Student;
+use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +46,9 @@ class FailoverAttendanceController extends Controller
         ];
         $canEdit = false;
 
+        $activeSemester = SchoolSemester::query()->with('academicYear')->where('is_active', true)->first();
+        $periodLockReason = $this->getPeriodLockReason($activeSemester, $selectedDate);
+
         if ($selectedClassroom) {
             $this->authorize('view', $selectedClassroom);
 
@@ -69,7 +74,8 @@ class FailoverAttendanceController extends Controller
                 }
             }
 
-            $canEdit = Gate::allows('input-failover-attendance', $selectedClassroom);
+            $canEdit = Gate::allows('input-failover-attendance', $selectedClassroom)
+                && $periodLockReason === null;
         }
 
         return view('failover.index', [
@@ -81,7 +87,9 @@ class FailoverAttendanceController extends Controller
             'summary' => $summary,
             'statuses' => AttendanceStatus::cases(),
             'canEdit' => $canEdit,
-            'canDelete' => $user->isAdmin(),
+            'canDelete' => $user->isAdmin() && $periodLockReason === null,
+            'activeSemester' => $activeSemester,
+            'periodLockReason' => $periodLockReason,
         ]);
     }
 
@@ -92,6 +100,7 @@ class FailoverAttendanceController extends Controller
         $validated = $request->validate([
             'classroom_id' => ['required', 'integer', 'exists:classrooms,id'],
             'attendance_date' => ['required', 'date'],
+            'fill_remaining_hadir' => ['nullable', 'boolean'],
             'records' => ['required', 'array'],
             'records.*.status' => ['nullable', 'string', Rule::in($statusValues)],
             'records.*.notes' => ['nullable', 'string', 'max:255'],
@@ -100,8 +109,24 @@ class FailoverAttendanceController extends Controller
         $classroom = Classroom::findOrFail($validated['classroom_id']);
         Gate::authorize('input-failover-attendance', $classroom);
 
+        $attendanceDate = Carbon::parse($validated['attendance_date'])->toDateString();
+
+        $activeSemester = SchoolSemester::query()->where('is_active', true)->first();
+        $periodLockReason = $this->getPeriodLockReason($activeSemester, $attendanceDate);
+
+        if ($periodLockReason !== null) {
+            return redirect()
+                ->route('presensi-kelas.index', [
+                    'classroom_id' => $classroom->id,
+                    'date' => $attendanceDate,
+                ])
+                ->withInput()
+                ->withErrors(['attendance_date' => $periodLockReason]);
+        }
+
+        $fillRemainingHadir = $request->boolean('fill_remaining_hadir');
+
         $user = $request->user();
-        $attendanceDate = $validated['attendance_date'];
         $validStudentIds = Student::query()
             ->where('classroom_id', $classroom->id)
             ->where('is_active', true)
@@ -112,38 +137,53 @@ class FailoverAttendanceController extends Controller
             ? AttendanceSource::AdminManual
             : AttendanceSource::TeacherFailover;
 
-        DB::transaction(function () use ($validated, $validStudentIds, $classroom, $attendanceDate, $user, $source) {
-            foreach ($validated['records'] as $studentId => $entry) {
+        $existingByStudent = Attendance::query()
+            ->where('classroom_id', $classroom->id)
+            ->whereDate('attendance_date', $attendanceDate)
+            ->get()
+            ->keyBy('student_id');
+
+        DB::transaction(function () use ($validated, $validStudentIds, $existingByStudent, $fillRemainingHadir, $classroom, $attendanceDate, $user, $source) {
+            foreach ($validStudentIds->keys() as $studentId) {
                 $studentId = (int) $studentId;
-                if (! $validStudentIds->has($studentId)) {
-                    continue;
-                }
-
+                $entry = $validated['records'][$studentId] ?? [];
                 $statusValue = $entry['status'] ?? null;
-                if ($statusValue === null || $statusValue === '') {
+                $notes = isset($entry['notes']) ? trim((string) $entry['notes']) : null;
+                $existing = $existingByStudent->get($studentId);
+
+                if ($statusValue !== null && $statusValue !== '') {
+                    Attendance::updateOrCreate(
+                        [
+                            'student_id' => $studentId,
+                            'attendance_date' => $attendanceDate,
+                        ],
+                        [
+                            'classroom_id' => $classroom->id,
+                            'recorded_by' => $user->id,
+                            'status' => AttendanceStatus::from($statusValue),
+                            'source' => $source,
+                            'notes' => $notes !== '' ? $notes : ($existing?->notes),
+                        ]
+                    );
                     continue;
                 }
 
-                $notes = isset($entry['notes']) ? trim((string) $entry['notes']) : null;
-
-                Attendance::updateOrCreate(
-                    [
+                if (! $existing && $fillRemainingHadir) {
+                    Attendance::create([
                         'student_id' => $studentId,
-                        'attendance_date' => $attendanceDate,
-                    ],
-                    [
                         'classroom_id' => $classroom->id,
+                        'attendance_date' => $attendanceDate,
                         'recorded_by' => $user->id,
-                        'status' => AttendanceStatus::from($statusValue),
+                        'status' => AttendanceStatus::Hadir,
                         'source' => $source,
                         'notes' => $notes !== '' ? $notes : null,
-                    ]
-                );
+                    ]);
+                }
             }
         });
 
         return redirect()
-            ->route('failover.index', [
+            ->route('presensi-kelas.index', [
                 'classroom_id' => $classroom->id,
                 'date' => $attendanceDate,
             ])
@@ -157,13 +197,45 @@ class FailoverAttendanceController extends Controller
         $classroomId = $attendance->classroom_id;
         $date = $attendance->attendance_date->toDateString();
 
+        $activeSemester = SchoolSemester::query()->where('is_active', true)->first();
+        $periodLockReason = $this->getPeriodLockReason($activeSemester, $date);
+
+        if ($periodLockReason !== null) {
+            return redirect()
+                ->route('presensi-kelas.index', [
+                    'classroom_id' => $classroomId,
+                    'date' => $date,
+                ])
+                ->withErrors(['attendance_date' => $periodLockReason]);
+        }
+
         $attendance->delete();
 
         return redirect()
-            ->route('failover.index', [
+            ->route('presensi-kelas.index', [
                 'classroom_id' => $classroomId,
                 'date' => $date,
             ])
             ->with('status', 'Entri presensi berhasil dihapus.');
+    }
+
+    private function getPeriodLockReason(?SchoolSemester $activeSemester, string $date): ?string
+    {
+        if (! $activeSemester) {
+            return 'Belum ada semester aktif. Edit dan hapus presensi dikunci.';
+        }
+
+        if ($activeSemester->is_locked) {
+            return "Semester {$activeSemester->label} sudah dikunci. Presensi bersifat read-only.";
+        }
+
+        $start = $activeSemester->start_date->toDateString();
+        $end = $activeSemester->end_date->toDateString();
+
+        if ($date < $start || $date > $end) {
+            return "Tanggal {$date} di luar rentang semester aktif ({$start} s/d {$end}).";
+        }
+
+        return null;
     }
 }

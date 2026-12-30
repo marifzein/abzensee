@@ -17,6 +17,8 @@ use App\Http\Controllers\StudentQrCardController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\StudentPhotoController;
 use App\Http\Controllers\GateComboController;
+use App\Http\Controllers\AcademicPeriodController;
+use App\Http\Controllers\AttendanceRecapController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -71,9 +73,14 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:superadmin,admin,kepsek,wali_kelas')->group(function () {
-        Route::get('/failover', [FailoverAttendanceController::class, 'index'])->name('failover.index');
-        Route::post('/failover', [FailoverAttendanceController::class, 'store'])->name('failover.store');
-        Route::delete('/failover/{attendance}', [FailoverAttendanceController::class, 'destroy'])->name('failover.destroy');
+        Route::get('/presensi-kelas', [FailoverAttendanceController::class, 'index'])->name('failover.index');
+        Route::post('/presensi-kelas', [FailoverAttendanceController::class, 'store'])->name('failover.store');
+        Route::delete('/presensi-kelas/{attendance}', [FailoverAttendanceController::class, 'destroy'])->name('failover.destroy');
+        // rekap semester dan bulanan
+        Route::get('/rekap-semester', [AttendanceRecapController::class, 'semester'])
+        ->name('recaps.semester');
+        Route::get('/rekap-semester/export', [AttendanceRecapController::class, 'exportSemesterCsv'])
+            ->name('recaps.semester.export');
     });
 
     Route::middleware('role:superadmin,admin,wali_kelas')->group(function () {
@@ -123,5 +130,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/gerbang', [GateManagementController::class, 'store'])->name('gates.store');
         Route::put('/gerbang/{gate}', [GateManagementController::class, 'update'])->name('gates.update');
         Route::patch('/gerbang/{gate}/toggle', [GateManagementController::class, 'toggle'])->name('gates.toggle');
+
+        // thn ajaran dan semester
+        Route::get('/periode-akademik', [AcademicPeriodController::class, 'index'])->name('academic-periods.index');
+        Route::post('/periode-akademik/tahun-ajaran', [AcademicPeriodController::class, 'storeYear'])->name('academic-periods.years.store');
+        Route::patch('/periode-akademik/tahun-ajaran/{academicYear}/aktifkan', [AcademicPeriodController::class, 'activateYear'])->name('academic-periods.years.activate');
+        Route::post('/periode-akademik/semester', [AcademicPeriodController::class, 'storeSemester'])->name('academic-periods.semesters.store');
+        Route::patch('/periode-akademik/semester/{semester}/aktifkan', [AcademicPeriodController::class, 'activateSemester'])->name('academic-periods.semesters.activate');
+        Route::patch('/periode-akademik/semester/{semester}/toggle-lock', [AcademicPeriodController::class, 'toggleLock'])->name('academic-periods.semesters.toggle-lock');
     });
 });

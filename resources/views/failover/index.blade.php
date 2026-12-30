@@ -7,7 +7,7 @@
         <div>
             <p class="page-kicker">
                 @if($canEdit)
-                    Failover &amp; Koreksi Kelas
+                    Presensi &amp; Koreksi Kelas
                 @else
                     Monitoring Read-Only
                 @endif
@@ -21,6 +21,9 @@
                     @endif
                 @else
                     Belum ada kelas yang ditetapkan untuk akun Anda.
+                @endif
+                @if(!empty($activeSemester))
+                    · Periode Aktif: {{ $activeSemester->label }} ({{ $activeSemester->academicYear?->name }})
                 @endif
             </p>
         </div>
@@ -47,6 +50,22 @@
             <button type="submit" class="btn btn-secondary">Tampilkan</button>
         </form>
     </div>
+
+    @if(session('status'))
+        <div class="alert alert-success" style="margin-bottom:1rem;">
+            {{ session('status') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="alert alert-danger" style="margin-bottom:1rem;">
+            <ul style="margin:0;padding-left:1.25rem;">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     @if($selectedClassroom)
         <div class="metrics-strip">
@@ -80,8 +99,14 @@
             </div>
         </div>
 
+        @if(!empty($periodLockReason))
+            <div class="alert alert-warning" style="margin:1rem 0;padding:0.85rem 1rem;border-left:4px solid #d97706;background:#fffbeb;color:#92400e;border-radius:6px;">
+                <strong>Mode Read-Only:</strong> {{ $periodLockReason }}
+            </div>
+        @endif
+
         @if($canEdit)
-            <form method="POST" action="{{ route('failover.store') }}">
+            <form method="POST" action="{{ route('presensi-kelas.store') }}">
                 @csrf
                 <input type="hidden" name="classroom_id" value="{{ $selectedClassroom->id }}">
                 <input type="hidden" name="attendance_date" value="{{ $selectedDate }}">
@@ -176,7 +201,11 @@
         </div>
 
         @if($canEdit && $students->isNotEmpty())
-                <div style="margin-top:1.25rem;display:flex;justify-content:flex-end;">
+                <div style="margin-top:1.25rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+                    <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.875rem;cursor:pointer;">
+                        <input type="checkbox" name="fill_remaining_hadir" value="1" checked>
+                        Tandai siswa yang masih kosong sebagai Hadir
+                    </label>
                     <button type="submit" class="btn btn-primary">Simpan Presensi Kelas</button>
                 </div>
             </form>
@@ -186,7 +215,7 @@
             @foreach($attendancesByStudent as $record)
                 <form id="delete-attendance-{{ $record->id }}"
                       method="POST"
-                      action="{{ route('failover.destroy', $record) }}"
+                      action="{{ route('presensi-kelas.destroy', $record) }}"
                       style="display:none;">
                     @csrf
                     @method('DELETE')
