@@ -15,3 +15,5 @@ php artisan route:cache
 php artisan view:cache
 
 sudo systemctl reload php8.3-fpm || true
+
+chown -R www-data:www-data storage bootstrap/cache
