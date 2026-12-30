@@ -22,3 +22,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+*.old.php
+*.lawas.php
+*.old.js
+* - Copy.*
