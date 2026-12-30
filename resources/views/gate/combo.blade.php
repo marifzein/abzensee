@@ -16,6 +16,7 @@
             --hadir: #15803d;
             --terlambat: #d97706;
             --error: #dc2626;
+            --sudah-absen: #0284c7;
         }
         * { box-sizing: border-box; }
         body {
@@ -59,6 +60,10 @@
         .status-label { margin-top: 1.25rem; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--hadir); }
         .display-photo-card.is-terlambat .status-label { color: var(--terlambat); }
         .display-photo-card.is-error .status-label { color: var(--error); }
+
+        .display-photo-card.is-sudah-absen { border-left-color: var(--sudah-absen); }
+        .display-photo-card.is-sudah-absen .status-label { color: var(--sudah-absen); }
+
         .student-name { margin: 0.35rem 0 0; font-size: clamp(2rem, 4vw, 3.25rem); font-weight: 800; }
         .student-meta { margin-top: 0.5rem; font-size: 1.125rem; color: var(--muted); }
         .display-event-photo-wrap {
@@ -350,9 +355,10 @@
             };
 
             const renderResult = (payload) => {
-                card.classList.remove('is-terlambat', 'is-error');
+                card.classList.remove('is-terlambat', 'is-error', 'is-sudah-absen');
                 if (payload.status === 'terlambat') card.classList.add('is-terlambat');
                 if (payload.status === 'error') card.classList.add('is-error');
+                if (payload.status === 'sudah_absen') card.classList.add('is-sudah-absen');
 
                 statusEl.textContent = payload.label || 'HADIR';
                 nameEl.textContent = payload.student_name || 'Siswa';
@@ -366,9 +372,10 @@
                 const classroom = src.classroom ?? student.classroom ?? {};
                 const outcome = String(src.outcome ?? raw?.outcome ?? src.status ?? raw?.status ?? 'hadir').toLowerCase();
 
-                const status = outcome === 'terlambat'
-                    ? 'terlambat'
-                    : (outcome === 'error' || outcome === 'tidak_dikenal' ? 'error' : 'hadir');
+                let status = 'hadir';
+                if (outcome === 'terlambat') status = 'terlambat';
+                else if (outcome === 'sudah_absen') status = 'sudah_absen';
+                else if (outcome === 'error' || outcome === 'tidak_dikenal') status = 'error';
 
                 const labelMap = {
                     terlambat: 'TERLAMBAT',
@@ -384,7 +391,9 @@
 
                 return {
                     status,
-                    label: src.status_label ?? raw?.label ?? labelMap[outcome] ?? outcome.toUpperCase(),
+                    label: outcome === 'sudah_absen'
+                        ? 'SUDAH ABSEN'
+                        : (src.status_label ?? raw?.label ?? labelMap[outcome] ?? outcome.toUpperCase()),
                     student_name: student.name ?? src.student_name ?? raw?.student_name ?? 'Siswa',
                     class_name: className && className !== '-' ? `Kelas ${className}` : '',
                     scanned_at: src.scanned_at ? `${src.scanned_at} WIB` : (new Date().toTimeString().slice(0, 8) + ' WIB'),
@@ -490,7 +499,7 @@
                     if (!res.ok) {
                         normalized.status = 'error';
                         normalized.label = raw?.message || 'GAGAL SCAN';
-                    } else {
+                    } else if (normalized.status !== 'sudah_absen') {
                         recentItems = [normalized, ...recentItems];
                         renderRecentList();
                     }
