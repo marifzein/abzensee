@@ -19,6 +19,8 @@ use App\Http\Controllers\StudentPhotoController;
 use App\Http\Controllers\GateComboController;
 use App\Http\Controllers\AcademicPeriodController;
 use App\Http\Controllers\AttendanceRecapController;
+use App\Http\Controllers\AccountPasswordController;
+use App\Http\Controllers\UnrecordedReportController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +50,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
+    // ganti pwd
+    Route::get('/ganti-password', [AccountPasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/ganti-password', [AccountPasswordController::class, 'update'])->name('password.update');
+
     Route::get('/', function (Request $request) {
         $user = $request->user();
 
@@ -76,11 +82,22 @@ Route::middleware('auth')->group(function () {
         Route::get('/presensi-kelas', [FailoverAttendanceController::class, 'index'])->name('failover.index');
         Route::post('/presensi-kelas', [FailoverAttendanceController::class, 'store'])->name('failover.store');
         Route::delete('/presensi-kelas/{attendance}', [FailoverAttendanceController::class, 'destroy'])->name('failover.destroy');
-        // rekap semester dan bulanan
+        // rekap semester
         Route::get('/rekap-semester', [AttendanceRecapController::class, 'semester'])
         ->name('recaps.semester');
         Route::get('/rekap-semester/export', [AttendanceRecapController::class, 'exportSemesterCsv'])
             ->name('recaps.semester.export');
+        // rekap bulanan
+        Route::get('/rekap-bulanan', [AttendanceRecapController::class, 'monthly'])
+            ->name('recaps.monthly');
+        Route::get('/rekap-bulanan/export', [AttendanceRecapController::class, 'exportMonthlyCsv'])
+            ->name('recaps.monthly.export');
+        
+            // route laporan yg blm lengkap presensinya
+        Route::get('/laporan/belum-tercatat', [UnrecordedReportController::class, 'index'])
+        ->name('recaps.unrecorded');
+        Route::get('/laporan/belum-tercatat/export', [UnrecordedReportController::class, 'export'])
+            ->name('recaps.unrecorded.export');
     });
 
     Route::middleware('role:superadmin,admin,wali_kelas')->group(function () {

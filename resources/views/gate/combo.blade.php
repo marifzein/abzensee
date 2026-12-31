@@ -197,8 +197,8 @@
             <div>
                 <div id="combo-clock" class="clock">--:--:--</div>
                 <div id="combo-status" class="status-label">Siap Scan</div>
-                <h1 id="combo-name" class="student-name">Tempelkan Kartu QR</h1>
-                <div id="combo-meta" class="student-meta">Scanner USB / Kamera aktif otomatis</div>
+                <h1 id="combo-name" class="kiosk-sub-heading">Dekatkan Kartu QR  ke scanner</h1>
+                <div id="combo-meta" class="student-meta">Scanner USB / Kamera aktif</div>
             </div>
             <div class="display-event-photo-wrap" id="combo-photo-wrap">
                 <img id="combo-photo" src="" alt="Foto Siswa" style="display:none;">
@@ -261,6 +261,7 @@
             const gateCode = @json($gate->code);
             const gateId = @json($gate->id);
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            
 
             const input = document.getElementById('qr-input');
             const form = document.getElementById('combo-scan-form');
@@ -417,6 +418,19 @@
                         body: JSON.stringify({ items: batch }),
                     });
 
+                    if (res.status === 419) {
+                        renderResult({
+                            status: 'error',
+                            label: 'SESI KEDALUWARSA (419)',
+                            student_name: 'Memuat ulang otomatis...',
+                            class_name: 'Antrean tetap aman',
+                            scanned_at: new Date().toTimeString().slice(0, 8) + ' WIB',
+                            photo_url: '',
+                        });
+                        setTimeout(() => window.location.reload(), 1200);
+                        return;
+                    }
+
                     if (!res.ok) return;
                     const data = await res.json();
                     const syncedIds = new Set((data?.results ?? []).map((r) => r.client_event_id));
@@ -493,12 +507,40 @@
                         },
                         body: JSON.stringify(payload),
                     });
-                    const raw = await res.json();
+
+                    if (res.status === 419) {
+                        offlineQueue.push(payload);
+                        saveQueue(offlineQueue);
+
+                        renderResult({
+                            status: 'error',
+                            label: 'SESI KEDALUWARSA (419)',
+                            student_name: 'Memuat ulang otomatis...',
+                            class_name: 'Scan tersimpan di antrean',
+                            scanned_at: new Date().toTimeString().slice(0, 8) + ' WIB',
+                            photo_url: '',
+                        });
+
+                        setTimeout(() => window.location.reload(), 1200);
+                        return;
+                    }
+
+                    let raw = {};
+                    try {
+                        raw = await res.json();
+                    } catch (_) {
+                        raw = {};
+                    }
+
                     const normalized = normalizeScanPayload(raw);
 
                     if (!res.ok) {
                         normalized.status = 'error';
-                        normalized.label = raw?.message || 'GAGAL SCAN';
+                        normalized.label = raw?.message || `GAGAL SCAN (${res.status})`;
+                        normalized.student_name = res.status === 401
+                            ? 'Akses Gerbang Terputus'
+                            : 'Gagal Memproses Scan';
+                        normalized.class_name = token;
                     } else if (normalized.status !== 'sudah_absen') {
                         recentItems = [normalized, ...recentItems];
                         renderRecentList();
@@ -508,15 +550,14 @@
                     offlineQueue.push(payload);
                     saveQueue(offlineQueue);
 
-                    const offlineItem = {
+                    renderResult({
                         status: 'error',
                         label: 'OFFLINE',
                         student_name: 'Tersimpan di Antrean',
                         class_name: token,
                         scanned_at: new Date().toTimeString().slice(0, 8) + ' WIB',
                         photo_url: '',
-                    };
-                    renderResult(offlineItem);
+                    });
                 } finally {
                     keepFocus();
                 }

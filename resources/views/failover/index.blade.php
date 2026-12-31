@@ -215,7 +215,7 @@
             @foreach($attendancesByStudent as $record)
                 <form id="delete-attendance-{{ $record->id }}"
                       method="POST"
-                      action="{{ route('presensi-kelas.destroy', $record) }}"
+                      action="{{ route('failover.destroy', $record) }}"
                       style="display:none;">
                     @csrf
                     @method('DELETE')

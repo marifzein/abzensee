@@ -116,7 +116,7 @@ class FailoverAttendanceController extends Controller
 
         if ($periodLockReason !== null) {
             return redirect()
-                ->route('presensi-kelas.index', [
+                ->route('failover.index', [
                     'classroom_id' => $classroom->id,
                     'date' => $attendanceDate,
                 ])
@@ -183,7 +183,7 @@ class FailoverAttendanceController extends Controller
         });
 
         return redirect()
-            ->route('presensi-kelas.index', [
+            ->route('failover.index', [
                 'classroom_id' => $classroom->id,
                 'date' => $attendanceDate,
             ])
@@ -202,7 +202,7 @@ class FailoverAttendanceController extends Controller
 
         if ($periodLockReason !== null) {
             return redirect()
-                ->route('presensi-kelas.index', [
+                ->route('failover.index', [
                     'classroom_id' => $classroomId,
                     'date' => $date,
                 ])
@@ -212,7 +212,7 @@ class FailoverAttendanceController extends Controller
         $attendance->delete();
 
         return redirect()
-            ->route('presensi-kelas.index', [
+            ->route('failover.index', [
                 'classroom_id' => $classroomId,
                 'date' => $date,
             ])

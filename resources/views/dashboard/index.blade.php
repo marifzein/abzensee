@@ -10,7 +10,7 @@
             <p class="page-subtitle">
                 Tanggal {{ \Carbon\Carbon::parse($selectedDate)->translatedFormat('d F Y') }} ·
                 @if($incompleteCount > 0)
-                    <span class="status-terlambat" style="font-weight:600;">{{ $incompleteCount }} kelas masih memiliki siswa belum tercatat.</span>
+                    <span class="status-terlambat" style="font-weight:600;">{{ $incompleteCount }} kelas belum lengkap presensinya.</span>
                 @else
                     <span class="status-hadir" style="font-weight:600;">Seluruh kelas sudah tercatat lengkap.</span>
                 @endif

@@ -92,21 +92,30 @@ body {
 }
 
 .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--muted);
     text-decoration: none;
-    padding: 0.25rem 0;
-    border-bottom: 2px solid transparent;
+    padding: 0.42rem 0.9rem;
+    border-radius: 999px;
+    border-bottom: none;
+    transition:
+        background-color 0.16s ease,
+        color 0.16s ease;
 }
 
 .nav-link:hover {
-    color: var(--ink);
+    color: var(--accent-hover);
+    background: var(--accent-soft);
 }
 
 .nav-link.is-active {
     color: var(--accent);
-    border-bottom-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
 }
 
 .user-meta {
@@ -462,6 +471,13 @@ select:focus {
     margin: 0;
 }
 
+.kiosk-sub-heading {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+}
+
 .kiosk-meta {
     margin-top: 0.5rem;
     font-size: 0.9375rem;
@@ -746,6 +762,7 @@ select:focus {
 .nav-dropdown-item {
     display: flex;
     align-items: center;
+    gap: 0.65rem;
     padding: 0.55rem 0.8rem;
     font-size: 0.875rem;
     font-weight: 500;
@@ -774,6 +791,183 @@ select:focus {
 .nav-dropdown-menu--right::before {
     left: auto;
     right: 20px;
+}
+
+/* tambahan navbar pisah */
+.nav-dropdown-icon {
+    font-size: 1.05rem;
+    line-height: 1;
+    color: var(--subtle);
+    flex-shrink: 0;
+}
+
+.nav-dropdown-item.is-active .nav-dropdown-icon {
+    color: var(--accent);
+}
+
+.nav-dropdown-item--danger .nav-dropdown-icon {
+    color: var(--rose);
+}
+
+.user-menu-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0.3rem 0.25rem;
+}
+
+.topbar-inner--full {
+    max-width: none;
+    width: 100%;
+    padding: 0.65rem 1.5rem;
+}
+
+.brand {
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.brand-logo-link {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.brand-logo {
+    height: 30px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+}
+
+.brand-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.user-dropdown {
+    flex-shrink: 0;
+}
+
+.user-trigger {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.15rem 0;
+}
+
+.user-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.user-trigger-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+}
+
+.user-trigger-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.user-trigger-role {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--subtle);
+}
+
+.user-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.user-dropdown-menu {
+    min-width: 210px;
+    top: calc(100% + 0.85rem);
+}
+
+.user-menu-header {
+    padding: 0.35rem 0.8rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--subtle);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.25rem;
+}
+
+.user-logout-form {
+    margin: 0;
+}
+
+.nav-dropdown-item--danger {
+    width: 100%;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--rose);
+    text-align: left;
+}
+
+.nav-dropdown-item--danger:hover {
+    background: #fff1f2;
+}
+
+.password-shell {
+    max-width: 540px;
+    margin: 0.5rem auto 0;
+}
+
+.password-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    box-shadow: 0 10px 25px -18px rgba(15, 23, 42, 0.2);
+}
+
+.password-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.password-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    margin-top: 0.25rem;
+    border-top: 1px solid var(--border);
+}
+
+.btn-emerald {
+    background: #059669;
+    color: #ffffff;
+}
+
+.btn-emerald:hover {
+    background: #047857;
+}
+
+.req-star {
+    color: var(--rose);
 }
 
 /* Pagination */
